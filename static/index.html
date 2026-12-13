@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bug Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Bug Tracker</h1>
+  <span id="served-by" class="muted"></span>
+</header>
+
+<main>
+  <section class="stats" id="stats">
+    <div class="stat"><span id="s-open">0</span><label>Open</label></div>
+    <div class="stat"><span id="s-progress">0</span><label>In Progress</label></div>
+    <div class="stat"><span id="s-closed">0</span><label>Closed</label></div>
+    <div class="stat"><span id="s-total">0</span><label>Total</label></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Report a bug</h2>
+      <form id="bug-form">
+        <label>Title <input name="title" required minlength="3" maxlength="120"></label>
+        <label>Description <textarea name="description" rows="4" maxlength="2000"></textarea></label>
+        <label>Priority
+          <select name="priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <div class="row">
+          <button type="button" id="analyze-btn" class="secondary">Analyze with ML</button>
+          <button type="submit">Add bug</button>
+        </div>
+      </form>
+      <div id="analysis" class="analysis hidden"></div>
+    </section>
+
+    <section class="card">
+      <h2>Dependencies <small class="muted">(graph)</small></h2>
+      <form id="dep-form" class="row">
+        <label>Bug # <input name="blocker_id" type="number" min="1" required></label>
+        <span class="muted">blocks</span>
+        <label>Bug # <input name="blocked_id" type="number" min="1" required></label>
+        <button type="submit">Link</button>
+      </form>
+      <svg id="graph" viewBox="0 0 520 240" role="img" aria-label="Dependency graph"></svg>
+      <p><strong>Recommended fix order:</strong> <span id="fix-order" class="muted">-</span></p>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="row space">
+      <h2>Bugs</h2>
+      <div class="row">
+        <select id="f-status">
+          <option value="">All statuses</option>
+          <option>Open</option><option>In Progress</option><option>Closed</option>
+        </select>
+        <select id="f-priority">
+          <option value="">All priorities</option>
+          <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+        </select>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Title</th><th>Priority</th><th>Status</th><th>Triage</th></tr></thead>
+      <tbody id="bug-rows"></tbody>
+    </table>
+    <p id="empty" class="muted hidden">No bugs match the filter.</p>
+  </section>
+
+  <section class="card">
+    <h2>System status</h2>
+    <pre id="system" class="muted">loading…</pre>
+  </section>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

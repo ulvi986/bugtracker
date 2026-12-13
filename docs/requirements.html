@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bug Tracker – Business Requirements Document</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font: 10.5pt/1.5 "Segoe UI", system-ui, sans-serif; color: #1d2330; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 4px; }
+  h2 { font-size: 15pt; margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #2f5fd0; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; }
+  p, li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9.5pt; break-inside: auto; }
+  tr { break-inside: avoid; }
+  th, td { border: 1px solid #d5d9e0; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #eef2fb; }
+  code { font: 9pt Consolas, monospace; background: #f1f3f6; padding: 1px 4px; border-radius: 3px; }
+  pre { font: 8.8pt/1.4 Consolas, monospace; background: #f6f7f9; border: 1px solid #e1e4e8; padding: 8px 10px; white-space: pre-wrap; break-inside: avoid; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+  .cover .sub { font-size: 14pt; color: #5b6475; }
+  .meta td { border: none; padding: 2px 10px 2px 0; }
+  .story { border: 1px solid #d5d9e0; border-left: 4px solid #2f5fd0; padding: 8px 12px; margin: 10px 0; break-inside: avoid; }
+  .story b.id { color: #2f5fd0; }
+  .muted { color: #5b6475; }
+  .fig { text-align: center; margin: 10px 0; break-inside: avoid; }
+  .fig figcaption { font-size: 9pt; color: #5b6475; }
+  .page-break { break-before: page; }
+  .toc li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <p class="muted">Group Project · Software Engineering</p>
+  <h1>Bug Tracker</h1>
+  <p class="sub">Business Requirements Document, System Design and AI Usage Report</p>
+  <table class="meta" style="width:auto;margin-top:30px">
+    <tr><td><b>Version</b></td><td>1.0</td></tr>
+    <tr><td><b>Date</b></td><td>December 2026</td></tr>
+    <tr><td><b>Language / platform</b></td><td>Python 3.11 (standard library only), web frontend (HTML/CSS/JS)</td></tr>
+    <tr><td><b>Team</b></td><td>Member 1 · Member 2 · Member 3 · Member 4</td></tr>
+    <tr><td><b>Repository</b></td><td>https://github.com/&lt;team&gt;/bugtracker</td></tr>
+  </table>
+  <h3 style="margin-top:40px">Contents</h3>
+  <ol class="toc">
+    <li>Introduction and business objectives</li>
+    <li>Scope and stakeholders</li>
+    <li>Functional requirements</li>
+    <li>Non-functional requirements</li>
+    <li>User stories with acceptance criteria</li>
+    <li>System design (API gateway, load balancer, cache, two databases)</li>
+    <li>REST API specification</li>
+    <li>Data model</li>
+    <li>Machine-learning triage (valid / invalid report, priority, duplicates)</li>
+    <li>Graph algorithms (bug dependencies and fix order)</li>
+    <li>Testing strategy</li>
+    <li>Team workflow with Git and GitHub</li>
+    <li>AI usage report</li>
+  </ol>
+</section>
+
+<h2>1. Introduction and business objectives</h2>
+<p>Software teams lose time when bugs are reported in chats and e-mails: reports get lost, nobody knows what is being fixed, and duplicates are fixed twice. <b>Bug Tracker</b> is a small web application where anyone on the team can report a bug, follow its status and see at a glance how many bugs are still open.</p>
+<p><b>Business objectives</b></p>
+<ul>
+  <li><b>BO-1</b> Every bug is recorded in one place with a title, description and priority.</li>
+  <li><b>BO-2</b> The team always knows the state of each bug (Open, In Progress, Closed).</li>
+  <li><b>BO-3</b> Managers can see the number of open and closed bugs at any time.</li>
+  <li><b>BO-4</b> Less time is wasted on reports that are not real bugs or are duplicates (ML triage).</li>
+  <li><b>BO-5</b> Bugs are fixed in a sensible order when one bug blocks another (graph analysis).</li>
+</ul>
+
+<h2>2. Scope and stakeholders</h2>
+<table>
+  <tr><th>In scope</th><th>Out of scope</th></tr>
+  <tr>
+    <td>Add bugs; change status; filter by status / priority; counters; ML triage; dependency graph; local SQLite storage; web UI; REST API; unit tests.</td>
+    <td>User accounts and login, e-mail notifications, file attachments, cloud deployment, deleting bugs (bugs are closed, never removed, to keep history).</td>
+  </tr>
+</table>
+<table>
+  <tr><th>Stakeholder</th><th>Interest</th></tr>
+  <tr><td>Reporter (tester, user)</td><td>Report a problem quickly and see that it is being handled.</td></tr>
+  <tr><td>Developer</td><td>See which bugs to fix first, update their status.</td></tr>
+  <tr><td>Team lead / manager</td><td>See how many bugs are open and closed; filter by priority.</td></tr>
+  <tr><td>Teacher (evaluator)</td><td>Working app, clean code, documentation, Git workflow.</td></tr>
+</table>
+
+<h2>3. Functional requirements</h2>
+<table>
+  <tr><th style="width:9%">ID</th><th>Requirement</th><th style="width:12%">Priority</th></tr>
+  <tr><td>FR-1</td><td>The user can add a bug with a <b>title</b> (3–120 characters, required), a <b>description</b> (optional, max 2000 characters) and a <b>priority</b> (low, medium, high). A new bug always gets status <b>Open</b>, a unique id and a creation time.</td><td>Must</td></tr>
+  <tr><td>FR-2</td><td>The user can change the status of a bug to <b>Open</b>, <b>In Progress</b> or <b>Closed</b>. Any transition is allowed (a closed bug can be reopened).</td><td>Must</td></tr>
+  <tr><td>FR-3</td><td>The user can filter the bug list by <b>status</b>, by <b>priority</b>, or by both at the same time.</td><td>Must</td></tr>
+  <tr><td>FR-4</td><td>The system shows the number of <b>Open</b>, <b>In Progress</b> and <b>Closed</b> bugs and the total. The numbers update after every change.</td><td>Must</td></tr>
+  <tr><td>FR-5</td><td>Invalid input (empty title, unknown priority or status, unknown bug id) is rejected with a clear error message and nothing is saved.</td><td>Must</td></tr>
+  <tr><td>FR-6</td><td>Data is saved locally in a database and is still there after the program restarts.</td><td>Must</td></tr>
+  <tr><td>FR-7</td><td><b>ML triage:</b> before saving, the user can ask the system to analyse a report. The system answers whether it is probably a <b>real bug (valid)</b> or <b>not a bug (invalid)</b>, with a confidence value and the key words that influenced the decision.</td><td>Should</td></tr>
+  <tr><td>FR-8</td><td>The analysis suggests a <b>priority</b> for the report.</td><td>Should</td></tr>
+  <tr><td>FR-9</td><td>The analysis lists up to 3 existing bugs that are <b>possible duplicates</b>, with a similarity percentage.</td><td>Should</td></tr>
+  <tr><td>FR-10</td><td>The user can mark a saved bug as <i>real bug</i> or <i>not a bug</i>. These decisions are used as new training data (the model learns from the team).</td><td>Could</td></tr>
+  <tr><td>FR-11</td><td>The user can record that bug A <b>blocks</b> bug B. A dependency that would create a cycle is rejected.</td><td>Should</td></tr>
+  <tr><td>FR-12</td><td>A bug cannot be <b>Closed</b> while a bug that blocks it is not closed.</td><td>Should</td></tr>
+  <tr><td>FR-13</td><td>The system shows the dependency graph and a <b>recommended fix order</b> (blockers first, then high priority, then bugs that unblock the most others).</td><td>Could</td></tr>
+</table>
+
+<h2>4. Non-functional requirements</h2>
+<table>
+  <tr><th style="width:9%">ID</th><th style="width:18%">Category</th><th>Requirement</th></tr>
+  <tr><td>NFR-1</td><td>Usability</td><td>All main tasks are possible from one page; errors are shown as readable messages.</td></tr>
+  <tr><td>NFR-2</td><td>Performance</td><td>Lists and counters answer in under 200 ms for 10 000 bugs on a laptop (indexes + cache).</td></tr>
+  <tr><td>NFR-3</td><td>Availability</td><td>If one backend instance stops, the load balancer sends traffic to the others without errors for the user.</td></tr>
+  <tr><td>NFR-4</td><td>Protection</td><td>The API gateway limits each client to 10 requests/second (burst 30) and answers HTTP 429 above that. Request bodies are limited to 64 KB. Output in the UI is HTML-escaped (no XSS). SQL uses parameters only (no SQL injection).</td></tr>
+  <tr><td>NFR-5</td><td>Portability</td><td>Runs with Python 3.10+ only; no third-party packages; Windows, macOS, Linux.</td></tr>
+  <tr><td>NFR-6</td><td>Maintainability</td><td>Layered modules (API → service → repository); every module has unit tests.</td></tr>
+  <tr><td>NFR-7</td><td>Traceability</td><td>Every request gets an <code>X-Request-ID</code>; every answer tells which backend served it (<code>X-Served-By</code>).</td></tr>
+</table>
+
+<h2 class="page-break">5. User stories with acceptance criteria</h2>
+
+<div class="story"><b class="id">US-1 Report a bug</b> (FR-1, FR-5)<br>
+<i>As a tester, I want to report a bug with a title, description and priority, so that the team knows about the problem.</i>
+<ul>
+<li><b>Given</b> I enter the title “Crash on save”, a description and priority “high”, <b>when</b> I click <i>Add bug</i>, <b>then</b> the bug appears in the list with status Open and the Open counter grows by 1.</li>
+<li><b>Given</b> the title is empty or shorter than 3 characters, <b>when</b> I submit, <b>then</b> I see an error and no bug is saved.</li>
+<li><b>Given</b> the priority is not low/medium/high (API call), <b>then</b> the API answers HTTP 400.</li>
+</ul></div>
+
+<div class="story"><b class="id">US-2 Change status</b> (FR-2, FR-12)<br>
+<i>As a developer, I want to change a bug's status, so that everyone sees what I am working on.</i>
+<ul>
+<li><b>Given</b> an Open bug, <b>when</b> I choose <i>In Progress</i>, <b>then</b> the status is saved and the counters change (Open −1, In Progress +1).</li>
+<li><b>Given</b> a Closed bug, <b>when</b> I choose <i>Open</i>, <b>then</b> the bug is reopened.</li>
+<li><b>Given</b> bug #2 is blocked by open bug #1, <b>when</b> I try to close #2, <b>then</b> I get the message “cannot be closed: blocked by open bug(s) [1]” and the status does not change.</li>
+</ul></div>
+
+<div class="story"><b class="id">US-3 Filter bugs</b> (FR-3)<br>
+<i>As a team lead, I want to filter bugs by status or priority, so that I can focus on what matters.</i>
+<ul>
+<li><b>Given</b> bugs with different priorities, <b>when</b> I select priority “high”, <b>then</b> only high-priority bugs are shown.</li>
+<li><b>When</b> I select status “Closed” and priority “low”, <b>then</b> only bugs matching both are shown.</li>
+<li><b>When</b> no bug matches, <b>then</b> I see “No bugs match the filter”.</li>
+</ul></div>
+
+<div class="story"><b class="id">US-4 See counters</b> (FR-4)<br>
+<i>As a manager, I want to see how many bugs are open and closed, so that I can judge the project's quality.</i>
+<ul>
+<li><b>When</b> I open the app, <b>then</b> I see the numbers of Open, In Progress, Closed and Total bugs.</li>
+<li><b>When</b> any bug is added or changes status, <b>then</b> the numbers are correct immediately (the cache is invalidated).</li>
+</ul></div>
+
+<div class="story"><b class="id">US-5 Is this a real bug? (ML)</b> (FR-7, FR-8)<br>
+<i>As a team lead, I want the system to tell me whether a report is a real bug or not, so that we do not waste time on questions and feature requests.</i>
+<ul>
+<li><b>Given</b> the title “Application crashes and user data is lost”, <b>when</b> I click <i>Analyze with ML</i>, <b>then</b> the verdict is “Looks like a real bug” with a confidence value and suggested priority <i>high</i>.</li>
+<li><b>Given</b> the title “How do I change my profile picture”, <b>then</b> the verdict is “Probably not a bug”.</li>
+<li>The answer always shows the key words that influenced the verdict.</li>
+</ul></div>
+
+<div class="story"><b class="id">US-6 Find duplicates</b> (FR-9)<br>
+<i>As a tester, I want to see similar existing bugs before I save, so that I do not report the same bug twice.</i>
+<ul>
+<li><b>Given</b> bug “Login fails with 500 error” exists, <b>when</b> I analyse “Login fails with server error”, <b>then</b> that bug is listed as a possible duplicate with its similarity percentage.</li>
+<li><b>Given</b> no similar bug exists, <b>then</b> “none found” is shown.</li>
+</ul></div>
+
+<div class="story"><b class="id">US-7 Teach the model</b> (FR-10)<br>
+<i>As a team lead, I want to mark bugs as “real bug” or “not a bug”, so that the analysis becomes better for our project.</i>
+<ul>
+<li><b>When</b> I mark a bug, <b>then</b> its triage badge changes and the next analysis reports a training set that is one example larger.</li>
+</ul></div>
+
+<div class="story"><b class="id">US-8 Dependencies and fix order (graph)</b> (FR-11, FR-13)<br>
+<i>As a developer, I want to know which bugs block others, so that I fix them in the right order.</i>
+<ul>
+<li><b>When</b> I link “#1 blocks #2”, <b>then</b> an arrow 1 → 2 appears in the graph.</li>
+<li><b>Given</b> 1 → 2 exists, <b>when</b> I try “#2 blocks #1”, <b>then</b> I get “would create a cycle” and nothing is saved.</li>
+<li>The recommended fix order always lists a blocker before the bugs it blocks; among free bugs high priority comes first.</li>
+</ul></div>
+
+<h2 class="page-break">6. System design</h2>
+<p>The minimum scope needs only one program and a local file. To earn the extra points and to show how a real system scales, the application is built as a small <b>distributed system that runs on one computer</b> with one command (<code>python run.py</code>). Every component is a separate Python module that can be explained on its own.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 430" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker>
+  </defs>
+  <!-- client -->
+  <rect x="270" y="10" width="180" height="44" rx="6" fill="#fff" stroke="#1d2330"/>
+  <text x="360" y="30" text-anchor="middle" font-weight="600">Web browser (UI)</text>
+  <text x="360" y="45" text-anchor="middle" fill="#5b6475" font-size="10">index.html · app.js</text>
+  <line x1="360" y1="54" x2="360" y2="84" stroke="#5b6475" marker-end="url(#a)"/>
+  <text x="368" y="73" fill="#5b6475" font-size="10">HTTP JSON</text>
+  <!-- gateway -->
+  <rect x="200" y="86" width="320" height="58" rx="6" fill="#eef2fb" stroke="#2f5fd0"/>
+  <text x="360" y="106" text-anchor="middle" font-weight="600">API Gateway  :8000   (gateway.py)</text>
+  <text x="360" y="122" text-anchor="middle" font-size="10">token-bucket rate limit (429) · X-Request-ID · routing /api/*</text>
+  <text x="360" y="135" text-anchor="middle" font-size="10">serves static frontend · /gateway/status</text>
+  <line x1="360" y1="144" x2="360" y2="168" stroke="#5b6475" marker-end="url(#a)"/>
+  <!-- LB -->
+  <rect x="230" y="170" width="260" height="46" rx="6" fill="#fff4e0" stroke="#b26a00"/>
+  <text x="360" y="190" text-anchor="middle" font-weight="600">Load Balancer  (load_balancer.py)</text>
+  <text x="360" y="205" text-anchor="middle" font-size="10">round robin · health checks every 3 s · retry on failure</text>
+  <line x1="300" y1="216" x2="200" y2="250" stroke="#5b6475" marker-end="url(#a)"/>
+  <line x1="420" y1="216" x2="520" y2="250" stroke="#5b6475" marker-end="url(#a)"/>
+  <!-- backends -->
+  <rect x="90" y="252" width="220" height="58" rx="6" fill="#fff" stroke="#1d2330"/>
+  <text x="200" y="272" text-anchor="middle" font-weight="600">Backend-1  :8001</text>
+  <text x="200" y="287" text-anchor="middle" font-size="10">api.py → service.py</text>
+  <text x="200" y="300" text-anchor="middle" font-size="10">ml.py · graph.py</text>
+  <rect x="410" y="252" width="220" height="58" rx="6" fill="#fff" stroke="#1d2330"/>
+  <text x="520" y="272" text-anchor="middle" font-weight="600">Backend-2  :8002</text>
+  <text x="520" y="287" text-anchor="middle" font-size="10">api.py → service.py</text>
+  <text x="520" y="300" text-anchor="middle" font-size="10">ml.py · graph.py</text>
+  <!-- cache -->
+  <rect x="290" y="330" width="140" height="44" rx="6" fill="#e3f2e5" stroke="#2e7d32"/>
+  <text x="360" y="349" text-anchor="middle" font-weight="600">Shared cache</text>
+  <text x="360" y="364" text-anchor="middle" font-size="10">LRU + TTL 30 s (cache.py)</text>
+  <line x1="250" y1="310" x2="300" y2="332" stroke="#2e7d32" stroke-dasharray="4 3"/>
+  <line x1="470" y1="310" x2="420" y2="332" stroke="#2e7d32" stroke-dasharray="4 3"/>
+  <!-- dbs -->
+  <rect x="40" y="370" width="200" height="50" rx="6" fill="#fbe4e4" stroke="#c62828"/>
+  <text x="140" y="390" text-anchor="middle" font-weight="600">DB 1 – Primary (writes)</text>
+  <text x="140" y="405" text-anchor="middle" font-size="10">data/primary.db · SQLite</text>
+  <rect x="480" y="370" width="200" height="50" rx="6" fill="#e8eefc" stroke="#2f5fd0"/>
+  <text x="580" y="390" text-anchor="middle" font-weight="600">DB 2 – Replica (reads)</text>
+  <text x="580" y="405" text-anchor="middle" font-size="10">data/replica.db · SQLite</text>
+  <line x1="150" y1="310" x2="140" y2="368" stroke="#c62828" marker-end="url(#a)"/>
+  <text x="70" y="345" fill="#c62828" font-size="10">INSERT / UPDATE</text>
+  <line x1="570" y1="368" x2="560" y2="312" stroke="#2f5fd0" marker-end="url(#a)"/>
+  <text x="590" y="345" fill="#2f5fd0" font-size="10">SELECT</text>
+  <line x1="240" y1="408" x2="478" y2="408" stroke="#5b6475" stroke-dasharray="5 3" marker-end="url(#a)"/>
+  <text x="360" y="400" text-anchor="middle" fill="#5b6475" font-size="10">replication (every write) · resync on start</text>
+</svg>
+<figcaption>Figure 1 – Architecture of the Bug Tracker system</figcaption>
+</figure>
+
+<h3>6.1 Request flow (example: “change status”)</h3>
+<ol>
+  <li>The browser sends <code>PATCH /api/bugs/7/status {"status":"Closed"}</code> to the gateway.</li>
+  <li>The <b>gateway</b> checks the client's token bucket (else 429), creates an <code>X-Request-ID</code> and passes the request to the load balancer.</li>
+  <li>The <b>load balancer</b> picks the next healthy backend in round-robin order. If the connection fails, it marks that backend DOWN and retries on the next one.</li>
+  <li>The <b>backend</b> (api.py) parses JSON and calls <code>BugService.change_status</code>. The service validates the status, checks the dependency graph (FR-12), writes to the <b>primary DB</b>, the repository replicates the same statement to the <b>replica DB</b>, and the service invalidates cache keys <code>bugs:*</code>, <code>stats</code>, <code>graph</code>.</li>
+  <li>The answer travels back with headers <code>X-Served-By: backend-2</code> and <code>X-Request-ID</code>.</li>
+</ol>
+
+<h3>6.2 Components</h3>
+<table>
+  <tr><th style="width:17%">Component</th><th style="width:16%">File</th><th>Design and reason</th></tr>
+  <tr><td><b>API Gateway</b></td><td>gateway.py</td><td>Single entry point. <b>Token-bucket rate limiting</b> per IP: the bucket holds 30 tokens and refills 10 per second; each request takes one token; an empty bucket gives HTTP 429 + <code>Retry-After</code>. Adds request ids for tracing, serves the frontend, hides the internal backend ports from the client, and protects against path traversal for static files.</td></tr>
+  <tr><td><b>Load Balancer</b></td><td>load_balancer.py</td><td><b>Round robin</b> (1, 2, 1, 2 …) is simple and fair when all instances are equal. A background <b>health checker</b> calls <code>/api/health</code> every 3 s; unhealthy instances are skipped. Failed requests are <b>retried</b> on another instance, so stopping one backend causes no visible error (NFR-3).</td></tr>
+  <tr><td><b>Backends ×2</b></td><td>api.py, service.py</td><td>Stateless application servers (state is only in the databases and the shared cache), so more instances can be added with <code>--backends N</code>. Layered: HTTP routing → business rules → data access.</td></tr>
+  <tr><td><b>Cache</b></td><td>cache.py</td><td><b>Cache-aside</b> pattern. Reads first look in the cache; on a miss the data is loaded from the DB and stored. Eviction is <b>LRU</b> (max 256 keys) and each entry expires after a <b>TTL</b> of 30 s. Every write <b>invalidates</b> the affected key prefixes, so users never see stale counters. The cache is shared by both backends (it plays the role of Redis). Hit rate is shown in the UI.</td></tr>
+  <tr><td><b>DB 1 – Primary</b></td><td>repository.py</td><td>SQLite file that receives <b>all writes</b> (INSERT/UPDATE/DELETE). Source of truth.</td></tr>
+  <tr><td><b>DB 2 – Read replica</b></td><td>repository.py</td><td>SQLite file that serves <b>all reads</b> (read/write splitting: most traffic is reads, so it can be scaled separately). Every write is replicated <b>synchronously</b> with the same id, so the replica is always consistent. On start-up the replica is rebuilt from the primary using SQLite's backup API. If a replica read fails, the repository <b>fails over</b> to the primary.</td></tr>
+</table>
+
+<h3>6.3 Design decisions and trade-offs</h3>
+<ul>
+  <li><b>Synchronous vs. asynchronous replication.</b> Synchronous replication makes every write a little slower but the replica is never stale, which is required by US-4 (“numbers are correct immediately”).</li>
+  <li><b>Everything in one process.</b> The gateway, two backends and the cache run as threads of one Python process with separate TCP ports. This keeps the project runnable with one command while every network hop is real HTTP. In production each box in Figure 1 would be a separate process or container (e.g. nginx, Redis, PostgreSQL primary + replica).</li>
+  <li><b>No third-party libraries.</b> Easier to install and every line, including the ML and graph algorithms, can be explained by the team.</li>
+</ul>
+
+<h2>7. REST API specification</h2>
+<table>
+  <tr><th>Method</th><th>Path</th><th>Body / query</th><th>Success</th><th>Errors</th></tr>
+  <tr><td>GET</td><td>/api/bugs</td><td>?status=Open&amp;priority=high (optional)</td><td>200 list</td><td>400</td></tr>
+  <tr><td>POST</td><td>/api/bugs</td><td>{title, description, priority}</td><td>201 bug</td><td>400</td></tr>
+  <tr><td>GET</td><td>/api/bugs/{id}</td><td>–</td><td>200 bug + blocks / blocked_by</td><td>404</td></tr>
+  <tr><td>PATCH</td><td>/api/bugs/{id}/status</td><td>{status}</td><td>200 bug</td><td>400, 404, 409</td></tr>
+  <tr><td>PATCH</td><td>/api/bugs/{id}/validity</td><td>{validity: valid | invalid | unknown}</td><td>200 bug</td><td>400, 404</td></tr>
+  <tr><td>GET</td><td>/api/stats</td><td>–</td><td>200 {open, in_progress, closed, total}</td><td>–</td></tr>
+  <tr><td>POST</td><td>/api/analyze</td><td>{title, description}</td><td>200 {verdict, confidence, reasons, suggested_priority, duplicates}</td><td>400</td></tr>
+  <tr><td>GET</td><td>/api/graph</td><td>–</td><td>200 {nodes, edges, fix_order}</td><td>–</td></tr>
+  <tr><td>POST</td><td>/api/dependencies</td><td>{blocker_id, blocked_id}</td><td>201</td><td>400, 404, 409 (cycle)</td></tr>
+  <tr><td>DELETE</td><td>/api/dependencies/{blocker}/{blocked}</td><td>–</td><td>204</td><td>–</td></tr>
+  <tr><td>GET</td><td>/api/health, /api/cache</td><td>–</td><td>200</td><td>–</td></tr>
+  <tr><td>GET</td><td>/gateway/status</td><td>–</td><td>200 backends, rate limiter, cache, DBs</td><td>–</td></tr>
+</table>
+<p>Every error body has the form <code>{"error": "message"}</code>. The gateway may additionally answer <b>429</b> (rate limit) or <b>503</b> (no healthy backend).</p>
+<pre>POST /api/analyze   {"title": "Login fails with server error", "description": ""}
+200 {"verdict": "valid", "confidence": 0.97, "reasons": ["error", "server", "login"],
+     "suggested_priority": "high", "priority_confidence": 0.9,
+     "duplicates": [{"id": 1, "title": "Login fails with 500 error", "similarity": 0.5}],
+     "training_size": 44}</pre>
+
+<h2>8. Data model</h2>
+<pre>bugs                                       dependencies
+-----------------------------------        ------------------------------
+id          INTEGER PRIMARY KEY            blocker_id  INTEGER → bugs.id
+title       TEXT NOT NULL                  blocked_id  INTEGER → bugs.id
+description TEXT                           PRIMARY KEY (blocker_id, blocked_id)
+priority    TEXT  CHECK low|medium|high
+status      TEXT  CHECK Open|In Progress|Closed       Indexes: bugs(status), bugs(priority)
+validity    TEXT  unknown|valid|invalid
+created_at  TEXT  ISO-8601 UTC
+updated_at  TEXT  ISO-8601 UTC</pre>
+<p>The same schema exists in both databases. The indexes make the filters of FR-3 fast.</p>
+
+<h2 class="page-break">9. Machine-learning triage</h2>
+<p>When a team analyses incoming reports, the first question is <b>“which reports are correct (real bugs) and which are wrong (not bugs)?”</b>. The system answers it with two classic, explainable algorithms implemented from scratch in <code>ml.py</code>.</p>
+
+<h3>9.1 Text preprocessing</h3>
+<p>Lower-case → split into words → remove stop-words (“the”, “is”, “when” …) → light stemming (“crashes” → “crash”, “loading” → “load”).</p>
+
+<h3>9.2 Multinomial Naive Bayes (valid / invalid, and priority)</h3>
+<p>For each class <i>c</i> the model computes</p>
+<pre>score(c) = log P(c) + Σ log P(word | c)
+P(word | c) = (count(word, c) + 1) / (total_words(c) + |V|)     ← Laplace smoothing</pre>
+<p>The class with the highest score wins; scores are turned into probabilities with the log-sum-exp trick (the <i>confidence</i>). Two models are trained:</p>
+<ul>
+  <li><b>Validity model</b>: classes <i>valid</i> (crash, error, data loss, wrong result…) and <i>invalid</i> (questions, feature requests, “works for me”, spam).</li>
+  <li><b>Priority model</b>: trained only on valid examples, classes <i>low / medium / high</i>.</li>
+</ul>
+<p><b>Explainability:</b> the words with the highest log-likelihood ratio log P(w|verdict) − log P(w|other) are returned as “key words”, so the user can see <i>why</i> the model decided.</p>
+<p><b>Training data:</b> 44 labelled examples in <code>ml_seed.py</code> plus every bug the team marks as “real bug” / “not a bug” (FR-10). The model is retrained lazily on the next analysis after new feedback (online learning loop).</p>
+
+<h3>9.3 Duplicate detection: TF-IDF + cosine similarity</h3>
+<pre>tf(w, d)  = count(w in d) / |d|
+idf(w)    = ln((1 + N) / (1 + df(w))) + 1
+cos(a, b) = (a · b) / (|a| · |b|)          duplicate if cos ≥ 0.35 (top 3)</pre>
+<p>Rare words (“login”, “500”) get high weight, common words get low weight, so “Login fails with server error” matches “Login fails with 500 error”.</p>
+
+<h3>9.4 Why these algorithms</h3>
+<p>Naive Bayes works well with very small text datasets, trains in milliseconds, needs no GPU or library, and its decisions can be explained word by word. Its limitation is the independence assumption and the small vocabulary: words never seen in training are ignored. This is why the human feedback loop (FR-10) exists, and why the ML result is a <b>suggestion</b>; the human always makes the final decision.</p>
+
+<h2>10. Graph algorithms – bug dependencies</h2>
+<p>Bugs and “blocks” relations form a <b>directed graph</b> <i>G = (V, E)</i> where an edge A → B means “A must be fixed before B”. The graph must be a <b>DAG</b> (no cycles), otherwise no bug in the cycle could ever be closed. Implemented in <code>graph.py</code>:</p>
+<table>
+  <tr><th style="width:24%">Algorithm</th><th>Used for</th><th style="width:14%">Complexity</th></tr>
+  <tr><td>DFS reachability</td><td>Before adding A → B, check whether B already reaches A. If yes, the new edge would close a cycle → HTTP 409 (FR-11).</td><td>O(V + E)</td></tr>
+  <tr><td>BFS</td><td>All transitive blockers of a bug, and the <b>impact</b> of a bug = how many bugs it (indirectly) unblocks.</td><td>O(V + E)</td></tr>
+  <tr><td>Kahn's topological sort with a priority heap</td><td><b>Recommended fix order</b> (FR-13). Bugs whose blockers are all fixed are “ready”; among ready bugs the heap picks the smallest key (−priority, −impact, id): high priority first, then the bug that unblocks the most others, then the oldest.</td><td>O((V + E) log V)</td></tr>
+  <tr><td>Longest path on a DAG</td><td>“Level” of every bug (length of its longest blocker chain); used to draw the graph from left to right.</td><td>O(V + E)</td></tr>
+</table>
+<p><b>Business rule (FR-12):</b> closing bug B is refused while any direct blocker of B is not Closed.</p>
+
+<h2>11. Testing strategy</h2>
+<p>50 automated tests with Python's built-in <code>unittest</code>; run with <code>python -m unittest discover -s tests -t .</code></p>
+<table>
+  <tr><th>Test file</th><th>What it proves</th></tr>
+  <tr><td>test_models.py</td><td>Validation rules of FR-1 / FR-5 (title length, unknown priority, status aliases).</td></tr>
+  <tr><td>test_cache.py</td><td>Hits/misses, TTL expiry, LRU eviction, prefix invalidation (fake clock, no sleeping).</td></tr>
+  <tr><td>test_repository.py</td><td>Writes reach both databases, reads come from the replica, resync, filters, counts.</td></tr>
+  <tr><td>test_service.py</td><td>All business rules: status change, stats, cache invalidation, filters, closing blocked bugs, cycle rejection, fix order, duplicates, ML feedback.</td></tr>
+  <tr><td>test_graph.py</td><td>Cycle detection, BFS, topological order and tie-breaking, levels.</td></tr>
+  <tr><td>test_ml.py</td><td>Tokenizer, Naive Bayes, valid/invalid verdicts, priority suggestion, retraining, duplicates.</td></tr>
+  <tr><td>test_http.py</td><td>End-to-end through real HTTP: gateway → load balancer → two backends; round robin, request ids, 400/404/405 errors, token bucket, static files and path traversal.</td></tr>
+</table>
+
+<h2>12. Team workflow with Git and GitHub</h2>
+<p>One shared repository; <code>main</code> is protected and only changes through pull requests reviewed by another member. Each member owns a part of the system (so each can explain it) and works in a feature branch:</p>
+<table>
+  <tr><th>Member</th><th>Branch(es)</th><th>Responsibility</th></tr>
+  <tr><td>Member 1</td><td>feature/domain-and-database</td><td>models.py, repository.py (two databases, replication), test_models, test_repository</td></tr>
+  <tr><td>Member 2</td><td>feature/service-and-api, feature/cache</td><td>service.py, api.py, cache.py, test_service, test_cache</td></tr>
+  <tr><td>Member 3</td><td>feature/gateway-and-load-balancer, feature/frontend</td><td>gateway.py, load_balancer.py, run.py, static/*, test_http</td></tr>
+  <tr><td>Member 4</td><td>feature/ml-triage, feature/dependency-graph, docs/requirements</td><td>ml.py, ml_seed.py, graph.py, test_ml, test_graph, this document</td></tr>
+</table>
+<p>Commit messages follow the form <code>feat: …</code>, <code>fix: …</code>, <code>test: …</code>, <code>docs: …</code>. Every PR must pass all tests before merge.</p>
+
+<h2 class="page-break">13. AI usage report</h2>
+<p>AI tools were allowed for this project. The team used them as follows:</p>
+<table>
+  <tr><th style="width:24%">Activity</th><th>How AI was used</th></tr>
+  <tr><td>Spec-driven development</td><td>We first wrote the four required features and the extra ideas (ML triage, dependency graph, system design) as a prompt. The AI agent (Claude Code) turned them into functional requirements, user stories and acceptance criteria; we reviewed and changed them, and only then generated code against that spec.</td></tr>
+  <tr><td>AI coding agent</td><td>Claude Code generated the first version of the modules, the frontend and the unit tests in the project folder, ran the tests, found a failing test (a title shorter than the 3-character rule) and fixed it, then started the app and checked the UI in a browser.</td></tr>
+  <tr><td>Architecture design</td><td>We asked for a design with an API gateway, a load balancer, a cache and two databases that still runs with one command and without external libraries. We discussed trade-offs (synchronous replication, one process vs. containers) which are documented in section 6.3.</td></tr>
+  <tr><td>Algorithms</td><td>The AI explained Naive Bayes, TF-IDF, DFS/BFS and Kahn's algorithm; we checked the formulas against course material and wrote the explanations in sections 9 and 10.</td></tr>
+  <tr><td>AI code review</td><td>Pull requests were reviewed with AI for bugs, security (SQL injection, XSS, path traversal) and readability, in addition to a human review by another member.</td></tr>
+  <tr><td>Understanding the code</td><td>Each member asked the AI to explain their own module line by line and prepared answers to questions such as “what happens when a backend stops?” or “why can a bug not be closed?”.</td></tr>
+</table>
+<p><b>Rules we followed:</b> no AI output was merged without a human review and passing tests; every member can explain every part of the code; generated text in this document was checked against the real implementation.</p>
+<p><b>Example prompts:</b></p>
+<pre>"Build a bug tracker in Python: add bug (title, description, priority), change status
+ Open / In Progress / Closed, filter by status or priority, show open and closed counts.
+ Add a system design with load balancer, API gateway, cache and two databases,
+ an ML algorithm that tells which reports are real bugs and which are not,
+ and a graph algorithm. Standard library only. Write unit tests."
+
+"Explain line by line how the token bucket in gateway.py decides to return 429."
+
+"Review repository.py: can the replica ever have different ids than the primary?"</pre>
+
+<h3>How to run</h3>
+<pre>python run.py --seed                          # http://127.0.0.1:8000
+python -m unittest discover -s tests -t .     # 50 tests</pre>
+
+</body>
+</html>
