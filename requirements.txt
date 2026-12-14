@@ -1,0 +1,2 @@
+# No third-party dependencies: the app uses only the Python standard library.
+# This file lets hosting platforms (e.g. Railway) detect a Python project.
